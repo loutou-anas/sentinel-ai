@@ -1,0 +1,20 @@
+name: sentinel-ai-ml
+services:
+  ml:
+    build: ./ml
+    environment:
+      TZ: Africa/Casablanca
+      PYTHONUNBUFFERED: "1"
+      OMP_NUM_THREADS: "2"
+      OPENBLAS_NUM_THREADS: "1"
+      MKL_NUM_THREADS: "1"
+    init: true
+    cpus: 3.0
+    mem_limit: 4g
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    volumes:
+      - ./data/raw:/data/raw
+      - ./artifacts:/artifacts

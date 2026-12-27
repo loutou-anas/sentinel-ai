@@ -12,3 +12,7 @@ celerybeat-schedule*
 .DS_Store
 .idea/
 .vscode/
+
+# Local datasets and trained artifacts (not source control)
+/data/
+/artifacts/

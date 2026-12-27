@@ -72,3 +72,10 @@ docker compose down -v
 ## Phase 1 upgrade
 
 See [PHASE_1.md](PHASE_1.md) for authentication, synthetic alerts, migration, and verification.
+
+## Phase 2A — Offline ML pipeline
+
+See [PHASE_2A.md](PHASE_2A.md) for a CPU-only, separate Docker Compose project,
+official CSE-CIC-IDS2018 CSV acquisition, day-based splits, Random Forest and
+XGBoost validation, selected-model holdout metrics, and local artifacts.
+Phase 2B will connect trained inference to authenticated Django/Celery endpoints.
