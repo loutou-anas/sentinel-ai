@@ -1,0 +1,70 @@
+# Sentinel AI — network intrusion detection and response
+
+Phase 0: local monorepo foundation. This is a development environment, not a production deployment. No ML predictions or real alerts are implemented in this phase.
+
+## Stack
+Django + DRF, MySQL, Celery + Redis, React + Vite + Tailwind. CPU-only; timezone Africa/Casablanca. Docker Compose isolates the database and Redis from the host.
+
+## Run (Windows PowerShell, Docker Desktop)
+Open a PowerShell window in this directory. Ensure Docker Desktop is running in Linux container mode.
+
+```powershell
+docker --version
+docker compose version
+Copy-Item .env.example .env
+notepad .env
+```
+
+Replace the three example secrets (Django secret key and both MySQL passwords). Use unique long random values without shell metacharacters for this first local milestone. Keep .env out of Git.
+
+```powershell
+docker compose config --quiet
+docker compose up --build -d
+docker compose ps
+docker compose logs --tail=50 backend worker beat frontend
+```
+
+Open http://localhost:5173 and http://localhost:8000/api/health/ .
+The dashboard reports actual API, database and Redis checks, not fake monitoring data.
+
+## Acceptance checks
+```powershell
+docker compose exec backend python manage.py check
+docker compose exec backend python manage.py test health
+docker compose exec worker celery -A config inspect ping
+docker compose exec backend python manage.py shell -c "from health.tasks import smoke_test; print(smoke_test.delay().get(timeout=20))"
+docker compose exec frontend npm run build
+```
+
+Expected: system check succeeds; three health unit tests pass; worker responds pong; task returns status ok; frontend builds successfully. Health endpoint returns 200 with checks true when services are healthy. If Redis or database checks fail, it returns 503 without leaking internal exceptions.
+
+## Development notes
+- Phase 0 uses Django development server and Vite dev server, bound to loopback on the host. It is intentionally not Internet-facing.
+- Authentication/JWT, role-based access, alert records, file uploads, and model training are Phase 1 onward.
+- The DRF default permission is authenticated. Only the minimal Django health route is intentionally public.
+- Service configuration uses environment variables. Dependency versions are confined to compatible release families for Python; JavaScript direct versions are pinned. Generate and commit resolved dependency lockfiles before any production deployment.
+- MySQL data is persisted in a named volume; no host ports are exposed for MySQL or Redis.
+- Docker was unavailable in the authoring environment; perform the acceptance tests on your machine before progressing.
+
+## Roadmap
+1. Foundation (this archive): Compose, health, worker, frontend.
+2. JWT login/refresh/me, ADMIN and ANALYST roles, alert filters/pagination, synthetic Celery feed.
+3. Dataset ingestion (first CSV, optionally PCAP later), group/time-aware splits, XGBoost/RandomForest baseline, metrics and artifacts, batch scoring.
+4. Deliver real-time alerts from worker through SSE.
+5. Model management, operational reports, scheduled retraining; add an optional grounded AI alert explanation only after the baseline is reliable.
+
+## Rollback
+Stop containers while preserving database data:
+```powershell
+docker compose down
+```
+
+Rebuild after changes:
+```powershell
+docker compose up --build -d
+```
+
+For a deliberate destructive reset only (deletes all local MySQL data):
+```powershell
+docker compose down -v
+```
