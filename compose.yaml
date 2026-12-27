@@ -7,6 +7,15 @@ x-backend: &backend
     DB_HOST: mysql
     DB_PORT: "3306"
     REDIS_URL: redis://redis:6379/0
+    SENTINEL_ARTIFACT_DIR: /artifacts
+    SENTINEL_UPLOAD_DIR: /uploads
+    SENTINEL_MODEL_RUN_ID: ${SENTINEL_MODEL_RUN_ID:-20261227T162732Z-492a053a}
+    OMP_NUM_THREADS: "2"
+    OPENBLAS_NUM_THREADS: "1"
+    MKL_NUM_THREADS: "1"
+  volumes:
+    - ./artifacts:/artifacts:ro
+    - ml_uploads:/uploads
   init: true
 services:
   mysql:
@@ -70,3 +79,4 @@ services:
         condition: service_healthy
 volumes:
   mysql_data:
+  ml_uploads:

@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { api, clearSession, signIn } from "./api";
 import "./styles.css";
+import MLWorkspace from "./MLWorkspace";
 
 const severities = ["LOW", "MEDIUM", "HIGH", "CRITICAL"];
 const states = ["NEW", "ACKNOWLEDGED", "RESOLVED"];
@@ -77,7 +78,7 @@ function Metric({ label, value, color = "text-slate-100" }) {
   </article>;
 }
 
-function Dashboard({ user, onLogout }) {
+function Dashboard({ user, onLogout, onOpenML }) {
   const [filters, setFilters] = useState({ severity: "", status: "", search: "" });
   const [page, setPage] = useState(1);
   const [data, setData] = useState(null);
@@ -164,6 +165,7 @@ function Dashboard({ user, onLogout }) {
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-5 py-4 sm:px-8">
           <Brand/>
           <div className="flex items-center gap-4">
+            <button onClick={onOpenML} className="rounded-lg border border-emerald-500/40 px-3 py-2 text-sm text-emerald-300 hover:bg-emerald-400/10">ML analysis</button>
             <div className="text-right">
               <div className="text-sm font-medium">{user.username}</div>
               <div className="text-xs text-slate-400">{user.role}</div>
@@ -253,8 +255,11 @@ function Dashboard({ user, onLogout }) {
 
 function App() {
   const [user, setUser] = useState(null);
-  const logout = React.useCallback(() => { clearSession(); setUser(null); }, []);
-  return user ? <Dashboard user={user} onLogout={logout}/> : <Login onLogin={setUser}/>;
+  const [view, setView] = useState("alerts");
+  const logout = React.useCallback(() => { clearSession(); setUser(null); setView("alerts"); }, []);
+  if (!user) return <Login onLogin={setUser}/>;
+  if (view === "ml") return <MLWorkspace user={user} onLogout={logout} onBack={() => setView("alerts")}/>;
+  return <Dashboard user={user} onLogout={logout} onOpenML={() => setView("ml")}/>;
 }
 
 createRoot(document.getElementById("root")).render(<App />);

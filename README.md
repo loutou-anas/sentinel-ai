@@ -79,3 +79,10 @@ See [PHASE_2A.md](PHASE_2A.md) for a CPU-only, separate Docker Compose project,
 official CSE-CIC-IDS2018 CSV acquisition, day-based splits, Random Forest and
 XGBoost validation, selected-model holdout metrics, and local artifacts.
 Phase 2B will connect trained inference to authenticated Django/Celery endpoints.
+
+## Phase 2B — Experimental batch inference
+
+See [PHASE_2B.md](PHASE_2B.md) for the frozen model's independent evaluation,
+authenticated CSV batch scoring, result download, verification and rollback.
+The candidate failed independent research targets and must not be deployed as
+an operational intrusion detector. The existing security alert feed is synthetic.

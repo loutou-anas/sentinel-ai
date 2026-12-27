@@ -19,6 +19,7 @@ INSTALLED_APPS = [
     "health",
     "accounts",
     "alerts",
+    "flowbatch",
 ]
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
@@ -74,3 +75,10 @@ SENTINEL_SYNTHETIC_FEED = os.getenv("SENTINEL_SYNTHETIC_FEED", "1" if DEBUG else
 CELERY_BEAT_SCHEDULE = {
     "demo-alerts": {"task": "alerts.tasks.generate_synthetic_alert", "schedule": 30.0},
 } if SENTINEL_SYNTHETIC_FEED else {}
+
+# Phase 2B: explicit trusted experimental candidate, never a production model.
+SENTINEL_ARTIFACT_DIR = Path(os.getenv("SENTINEL_ARTIFACT_DIR", "/artifacts"))
+SENTINEL_MODEL_RUN_ID = os.getenv("SENTINEL_MODEL_RUN_ID", "20261227T162732Z-492a053a")
+MEDIA_ROOT = Path(os.getenv("SENTINEL_UPLOAD_DIR", "/uploads"))
+FILE_UPLOAD_MAX_MEMORY_SIZE = 512 * 1024
+DATA_UPLOAD_MAX_NUMBER_FILES = 1

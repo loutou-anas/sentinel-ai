@@ -12,13 +12,15 @@ export class ApiError extends Error {
 }
 
 async function send(path, options = {}, token = null) {
-  const headers = { Accept: "application/json", ...options.headers };
-  if (options.body) headers["Content-Type"] = "application/json";
+  const { responseType, ...fetchOptions } = options;
+  const headers = { Accept: responseType === "blob" ? "text/csv, application/json" : "application/json", ...options.headers };
+  if (options.body && !(options.body instanceof FormData)) headers["Content-Type"] = "application/json";
   if (token) headers.Authorization = "Bearer " + token;
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 12000);
   try {
-    const response = await fetch("/api" + path, { ...options, headers, signal: controller.signal });
+    const response = await fetch("/api" + path, { ...fetchOptions, headers, signal: controller.signal });
+    if (response.ok && responseType === "blob") return response.blob();
     const body = await response.json().catch(() => ({}));
     if (!response.ok) {
       const detail = typeof body.detail === "string" ? body.detail : "Request failed.";
