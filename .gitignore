@@ -16,3 +16,17 @@ celerybeat-schedule*
 # Local datasets and trained artifacts (not source control)
 /data/
 /artifacts/
+
+# Local sensitive captures, serialized models and archives
+*.pcap
+*.pcapng
+*.joblib
+*.pkl
+*.pickle
+*.onnx
+*.pem
+*.key
+*.p12
+*.pfx
+*.csv
+*.zip

@@ -1,107 +1,197 @@
-# Sentinel AI — network intrusion detection and response
+# Sentinel AI
+**Experimental network-flow classification, streaming inference and MLOps dashboard**
 
-Phase 0: local monorepo foundation. This is a development environment, not a production deployment. No ML predictions or real alerts are implemented in this phase.
+Sentinel AI is an end-to-end AI engineering portfolio project for network
+security analytics. It turns recorded CICFlowMeter CSVs into **experimental**
+binary predictions, registers model versions, exposes an authenticated API,
+and streams processing progress to a React dashboard.
 
-## Stack
-Django + DRF, MySQL, Celery + Redis, React + Vite + Tailwind. CPU-only; timezone Africa/Casablanca. Docker Compose isolates the database and Redis from the host.
+> Research prototype, not an operational intrusion detector. The frozen
+> model failed its unseen-traffic performance targets. All predictions are
+> candidates, not verified incidents. The security alert queue is synthetic;
+> traffic replay does not capture, generate or block real packets.
 
-## Run (Windows PowerShell, Docker Desktop)
-Open a PowerShell window in this directory. Ensure Docker Desktop is running in Linux container mode.
+## What it demonstrates
 
-```powershell
-docker --version
-docker compose version
-Copy-Item .env.example .env
-notepad .env
+| Capability | Implementation |
+|---|---|
+| Data science | CSE-CIC-IDS2018, bounded CSV ingestion, grouped splits, duplicate and overlap checks |
+| ML engineering | Random Forest and XGBoost, validation-based threshold selection, frozen unseen-day evaluation |
+| Serving | Django REST Framework, validated CSV uploads, Redis/Celery inference, bounded replay |
+| MLOps | Versioned artifacts, SHA-256 verification, candidate reports and controlled retraining |
+| Application | React, Vite, Tailwind, JWT, ADMIN/ANALYST roles and SSE |
+| Engineering | MySQL persistence, Docker Compose, automated tests, CI workflow and static frontend preview |
+
+## Architecture
+
+```mermaid
+flowchart LR
+    User[Operator] --> UI[React dashboard]
+    UI -->|JWT REST and SSE| API[Django ASGI / DRF]
+    API --> DB[(MySQL)]
+    API --> Broker[(Redis)]
+    API --> Uploads[(CSV storage)]
+    Broker --> Worker[Celery inference worker]
+    Worker --> Uploads
+    Worker --> DB
+    Worker --> Models[(Frozen model artifacts)]
+    Worker -->|Invalidation events| Broker
+    Beat[Celery Beat] --> Broker
+    Broker --> Trainer[Dedicated CPU trainer]
+    Trainer --> Data[(Local trusted datasets)]
+    Trainer --> Candidates[(Separate candidate artifacts)]
 ```
 
-Replace the three example secrets (Django secret key and both MySQL passwords). Use unique long random values without shell metacharacters for this first local milestone. Keep .env out of Git.
+Full details: [Architecture and API](docs/ARCHITECTURE.md).
+
+## Observed model results
+
+Frozen Random Forest; 52 features; classification threshold 0.5792504542.
+The model was selected on validation metrics, not on the reserved evaluation.
+
+| Evaluation | Accuracy | Attack precision | Attack recall | Attack F1 | FPR |
+|---|---:|---:|---:|---:|---:|
+| Grouped development, known capture days | 99.74% | 99.37% | 99.22% | 99.30% | 0.14% |
+| Reserved unseen capture day | 85.59% | 95.58% | 49.60% | 65.31% | 0.86% |
+| Novel unique flows from that day | 80.67% | 34.23% | 0.27% | 0.55% | 0.13% |
+
+**Deployment status: NOT_APPROVED.** The novel-unique subset exposes severe
+generalization failure. The grouped development result must not be described as
+unseen-traffic accuracy. See [Model card](docs/MODEL_CARD.md) for the evaluation
+protocol, baseline failure and limitations.
+
+An actual local 1,000-flow batch produced 985 benign candidates, 15 attack
+candidates and zero abstentions. Replaying it in 100-flow chunks completed in
+about 51 seconds on the author's machine and matched those aggregate counts.
+This is a reproducibility check, not ground-truth accuracy or a throughput SLA.
+
+## Quick start — local demo (Windows / Docker Desktop)
+
+Requires Git and Docker Compose in Linux-container mode. No GPU, paid cloud
+subscription, or dataset download is required to run the synthetic dashboard.
+
+Clone this repository, open a PowerShell terminal in its root, then:
 
 ```powershell
+.\scripts\setup_local.ps1
 docker compose config --quiet
 docker compose up --build -d
 docker compose ps
-docker compose logs --tail=50 backend worker beat frontend
+docker compose exec backend python manage.py create_operator admin --role ADMIN
 ```
 
-Open http://localhost:5173 and http://localhost:8000/api/health/ .
-The dashboard reports actual API, database and Redis checks, not fake monitoring data.
+The script creates local directories and a new .env only when absent, with
+random secrets. It never overwrites an existing environment. If PowerShell
+blocks scripts, create .env manually from .env.example and replace all three
+example secrets with unique random values before running Compose.
 
-## Acceptance checks
+For a Linux/macOS developer, create `data/raw` and `artifacts/retraining`,
+copy `.env.example` to `.env` only if absent, and set random credentials
+before running the same Compose commands.
+
+Open **http://localhost:5173** and sign in with the operator you created.
+For an analyst account:
+
+```powershell
+docker compose exec backend python manage.py create_operator analyst --role ANALYST
+```
+
+Fresh clones do **not** include raw datasets, stored predictions or serialized
+models. Consequently the synthetic dashboard works, while real-model batch
+scoring and registry metrics remain unavailable until local offline artifacts
+are generated. Do not download untrusted joblib files.
+
+## Reproduce the ML experiments
+
+1. Obtain the selected official CSE-CIC-IDS2018 CSVs using the instructions in
+   [Phase 2A](PHASE_2A.md) and [reserved-day protocol](PHASE_2A_HOLDOUT.md).
+2. Run the original baseline or the grouped development experiment:
+   `docker compose -f compose.ml.yaml run --rm --build ml develop --rows-per-file 100000 --seed 42`.
+3. Read the newly generated run ID from `artifacts/development/latest.json`.
+4. Evaluate that exact run with
+   `docker compose -f compose.ml.yaml run --rm ml holdout --run-id YOUR_RUN_ID`.
+   Store the first evaluation; do not use this exposed day to tune or select.
+5. To enable local experimental inference, set
+   `SENTINEL_MODEL_RUN_ID` in your private .env to your generated run ID
+   and recreate backend/worker with `docker compose up -d --force-recreate backend worker`. For manual training, enable
+   `SENTINEL_TRAINING_ENABLED=1` only after the source CSVs are available;
+   recreate the trainer and beat as well.
+
+The checked-in historical model card reports one observed run, not a guarantee
+that every future training run reproduces the same bitwise artifact. Dataset
+files and model binaries must remain local. See the historical phase documents
+for data download, split, preprocessing and evaluation details.
+
+## Tests and CI
+
 ```powershell
 docker compose exec backend python manage.py check
-docker compose exec backend python manage.py test health
-docker compose exec worker celery -A config inspect ping
-docker compose exec backend python manage.py shell -c "from health.tasks import smoke_test; print(smoke_test.delay().get(timeout=20))"
+docker compose exec backend python manage.py makemigrations --check --dry-run
+docker compose exec backend python manage.py test --settings=config.test_settings
+docker compose exec frontend node --test tests/sse.test.js
 docker compose exec frontend npm run build
+docker compose -f compose.ml.yaml run --rm --build ml test
 ```
 
-Expected: system check succeeds; three health unit tests pass; worker responds pong; task returns status ok; frontend builds successfully. Health endpoint returns 200 with checks true when services are healthy. If Redis or database checks fail, it returns 503 without leaking internal exceptions.
+The Phase 5 local run passed 69 backend tests and the frontend production build;
+the prior SSE suite had four passing JavaScript tests. The offline ML suite has
+18 tests by design. Real CSVs are not required for the test suites.
 
-## Development notes
-- Phase 0 uses Django development server and Vite dev server, bound to loopback on the host. It is intentionally not Internet-facing.
-- Authentication/JWT, role-based access, alert records, file uploads, and model training are Phase 1 onward.
-- The DRF default permission is authenticated. Only the minimal Django health route is intentionally public.
-- Service configuration uses environment variables. Dependency versions are confined to compatible release families for Python; JavaScript direct versions are pinned. Generate and commit resolved dependency lockfiles before any production deployment.
-- MySQL data is persisted in a named volume; no host ports are exposed for MySQL or Redis.
-- Docker was unavailable in the authoring environment; perform the acceptance tests on your machine before progressing.
+GitHub Actions runs the source audit, actual Docker services, Django tests,
+worker smoke test, frontend tests/build, ML fixture tests and local static
+frontend smoke test on pushes and pull requests. Workflow success must be
+observed after pushing; the workflow is not claimed as already passed.
 
-## Roadmap
-1. Foundation (this archive): Compose, health, worker, frontend.
-2. JWT login/refresh/me, ADMIN and ANALYST roles, alert filters/pagination, synthetic Celery feed.
-3. Dataset ingestion (first CSV, optionally PCAP later), group/time-aware splits, XGBoost/RandomForest baseline, metrics and artifacts, batch scoring.
-4. Deliver real-time alerts from worker through SSE.
-5. Model management, operational reports, scheduled retraining; add an optional grounded AI alert explanation only after the baseline is reliable.
+## Production-built local preview
 
-## Rollback
-Stop containers while preserving database data:
 ```powershell
-docker compose down
+docker compose -f compose.yaml -f compose.demo.yaml up --build -d frontend
+docker compose -f compose.yaml -f compose.demo.yaml ps
+python scripts/smoke_demo.py
 ```
 
-Rebuild after changes:
+This swaps the Vite development server for static React assets behind Nginx
+and proxies REST/SSE to the existing backend. Ports remain on loopback.
+No changes to database volumes or model artifacts are required.
+
+To return to the development frontend:
+
 ```powershell
-docker compose up --build -d
+docker compose up --build -d --no-deps frontend
 ```
 
-For a deliberate destructive reset only (deletes all local MySQL data):
+See [Deployment preparation](docs/DEPLOYMENT.md). This is a local preview, not
+a hardened public cloud deployment.
+
+## Repository hygiene
+
+Never commit .env, raw CSV/PCAP files, private uploads, serialized model
+artifacts, credentials or archive backups. Before pushing staged changes:
+
 ```powershell
-docker compose down -v
+git check-ignore .env data/raw/ artifacts/
+git status --short
+python scripts/check_repository.py --history
 ```
 
-## Phase 1 upgrade
+The guard detects risky paths and oversized blobs, not all possible secrets.
+Review the staged diff and reachable history for sensitive content.
 
-See [PHASE_1.md](PHASE_1.md) for authentication, synthetic alerts, migration, and verification.
+## Documentation
 
-## Phase 2A — Offline ML pipeline
+- [Architecture and API](docs/ARCHITECTURE.md)
+- [Model card](docs/MODEL_CARD.md)
+- [Deployment preparation](docs/DEPLOYMENT.md)
+- [Portfolio and interview guide](docs/PORTFOLIO.md)
+- [Phase 5](PHASE_5.md) and [Phase 6](PHASE_6.md)
+- Historical milestones: [Phase 1](PHASE_1.md), [Phase 2A](PHASE_2A.md),
+  [development protocol](PHASE_2A_DEVELOPMENT.md), [held-out evaluation](PHASE_2A_HOLDOUT.md),
+  [batch inference](PHASE_2B.md), [SSE](PHASE_3.md), [MLOps](PHASE_4.md).
 
-See [PHASE_2A.md](PHASE_2A.md) for a CPU-only, separate Docker Compose project,
-official CSE-CIC-IDS2018 CSV acquisition, day-based splits, Random Forest and
-XGBoost validation, selected-model holdout metrics, and local artifacts.
-Phase 2B will connect trained inference to authenticated Django/Celery endpoints.
+## Data attribution
 
-## Phase 2B — Experimental batch inference
-
-See [PHASE_2B.md](PHASE_2B.md) for the frozen model's independent evaluation,
-authenticated CSV batch scoring, result download, verification and rollback.
-The candidate failed independent research targets and must not be deployed as
-an operational intrusion detector. The existing security alert feed is synthetic.
-
-## Phase 3 — Realtime dashboard updates
-
-See [PHASE_3.md](PHASE_3.md) for authenticated SSE, Redis Pub/Sub,
-Celery event notifications, reconnect/fallback behavior and tests.
-Existing REST data and permissions remain authoritative.
-
-## Phase 4 — Model operations
-
-See [PHASE_4.md](PHASE_4.md) for the admin registry, report export, batch
-monitoring, isolated CPU retraining and optional weekly schedule. New
-development candidates are not eligible for automatic promotion.
-
-## Phase 5 — Recorded traffic replay
-
-See [PHASE_5.md](PHASE_5.md) for bounded microbatch inference on retained,
-authorized recorded CSV flows, admin-only control, SSE updates, aggregate
-reproducibility and stop/recovery checks. Not live packet capture or an
-operational detector; the frozen model remains NOT APPROVED.
+CSE-CIC-IDS2018, Canadian Institute for Cybersecurity and Communications Security
+Establishment: [AWS Open Data Registry](https://registry.opendata.aws/cse-cic-ids2018/)
+and [UNB dataset page](https://www.unb.ca/cic/datasets/ids-2018.html).
+Obtain original data from the publisher and comply with its terms; raw data
+and model binaries are intentionally excluded.
