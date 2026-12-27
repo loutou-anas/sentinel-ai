@@ -92,3 +92,9 @@ an operational intrusion detector. The existing security alert feed is synthetic
 See [PHASE_3.md](PHASE_3.md) for authenticated SSE, Redis Pub/Sub,
 Celery event notifications, reconnect/fallback behavior and tests.
 Existing REST data and permissions remain authoritative.
+
+## Phase 4 — Model operations
+
+See [PHASE_4.md](PHASE_4.md) for the admin registry, report export, batch
+monitoring, isolated CPU retraining and optional weekly schedule. New
+development candidates are not eligible for automatic promotion.

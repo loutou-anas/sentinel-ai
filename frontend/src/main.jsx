@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import { api, clearSession, signIn } from "./api";
 import "./styles.css";
 import MLWorkspace from "./MLWorkspace";
+import MLOpsWorkspace from "./MLOpsWorkspace";
 import { useLiveEvents } from "./useLiveEvents";
 
 const severities = ["LOW", "MEDIUM", "HIGH", "CRITICAL"];
@@ -79,7 +80,7 @@ function Metric({ label, value, color = "text-slate-100" }) {
   </article>;
 }
 
-function Dashboard({ user, onLogout, onOpenML }) {
+function Dashboard({ user, onLogout, onOpenML, onOpenOps }) {
   const [filters, setFilters] = useState({ severity: "", status: "", search: "" });
   const [page, setPage] = useState(1);
   const [data, setData] = useState(null);
@@ -168,6 +169,7 @@ function Dashboard({ user, onLogout, onOpenML }) {
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-5 py-4 sm:px-8">
           <Brand/>
           <div className="flex items-center gap-4">
+            {user.role === "ADMIN" && <button onClick={onOpenOps} className="rounded-lg border border-slate-700 px-3 py-2 text-sm hover:bg-slate-800">Model operations</button>}
             <button onClick={onOpenML} className="rounded-lg border border-emerald-500/40 px-3 py-2 text-sm text-emerald-300 hover:bg-emerald-400/10">ML analysis</button>
             <div className="text-right">
               <div className="text-sm font-medium">{user.username}</div>
@@ -262,8 +264,9 @@ function App() {
   const [view, setView] = useState("alerts");
   const logout = React.useCallback(() => { clearSession(); setUser(null); setView("alerts"); }, []);
   if (!user) return <Login onLogin={setUser}/>;
-  if (view === "ml") return <MLWorkspace user={user} onLogout={logout} onBack={() => setView("alerts")}/>;
-  return <Dashboard user={user} onLogout={logout} onOpenML={() => setView("ml")}/>;
+  if (view === "ops" && user.role === "ADMIN") return <MLOpsWorkspace user={user} onLogout={logout} onBack={() => setView("alerts")} onML={() => setView("ml")}/>;
+  if (view === "ml") return <MLWorkspace user={user} onLogout={logout} onBack={() => setView("alerts")} onOpenOps={() => setView("ops")}/>;
+  return <Dashboard user={user} onLogout={logout} onOpenML={() => setView("ml")} onOpenOps={() => setView("ops")}/>;
 }
 
 createRoot(document.getElementById("root")).render(<App />);

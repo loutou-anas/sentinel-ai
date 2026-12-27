@@ -8,4 +8,5 @@ urlpatterns = [
     path("api/auth/", include("accounts.urls")),
     path("api/alerts/", include("alerts.urls")),
     path("api/", include("flowbatch.urls")),
+    path("api/", include("mlops.urls")),
 ]

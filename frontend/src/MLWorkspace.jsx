@@ -29,7 +29,7 @@ function MetricTable({ meta }) {
   </div>;
 }
 
-export default function MLWorkspace({ user, onLogout, onBack }) {
+export default function MLWorkspace({ user, onLogout, onBack, onOpenOps }) {
   const [meta,setMeta] = useState(null);
   const [metaError,setMetaError] = useState("");
   const [batches,setBatches] = useState([]);
@@ -125,6 +125,7 @@ export default function MLWorkspace({ user, onLogout, onBack }) {
         <div className="flex items-center gap-3"><div className="grid h-10 w-10 place-items-center rounded-xl bg-emerald-400 font-bold text-slate-950">S</div><div><div className="font-semibold">Sentinel AI</div><div className="text-xs text-slate-400">ML analysis</div></div></div>
         <div className="flex flex-wrap items-center gap-3">
           <button onClick={onBack} className={button}>Security operations</button>
+          {user.role==="ADMIN"&&<button onClick={onOpenOps} className={button}>Model operations</button>}
           <div className="text-right"><div className="text-sm font-medium">{user.username}</div><div className="text-xs text-slate-400">{user.role}</div></div>
           <button onClick={onLogout} className={button}>Sign out</button>
         </div>

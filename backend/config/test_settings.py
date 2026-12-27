@@ -7,3 +7,5 @@ CELERY_TASK_ALWAYS_EAGER = True
 
 # Tests do not publish to the live Redis service.
 SENTINEL_REALTIME_ENABLED = False
+
+SENTINEL_SCHEDULED_TRAINING = False

@@ -21,6 +21,7 @@ INSTALLED_APPS = [
     "accounts",
     "alerts",
     "flowbatch",
+    "mlops",
 ]
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
@@ -86,3 +87,16 @@ DATA_UPLOAD_MAX_NUMBER_FILES = 1
 
 # Phase 3: event notifications; REST remains authoritative.
 SENTINEL_REALTIME_ENABLED = os.getenv("SENTINEL_REALTIME_ENABLED", "1") == "1"
+
+# Phase 4: isolated CPU retraining, disabled weekly schedule by default.
+from celery.schedules import crontab
+SENTINEL_TRAINING_ENABLED = os.getenv("SENTINEL_TRAINING_ENABLED", "1") == "1"
+SENTINEL_SCHEDULED_TRAINING = os.getenv("SENTINEL_SCHEDULED_TRAINING", "0") == "1"
+SENTINEL_TRAINING_RAW_DIR = Path(os.getenv("SENTINEL_TRAINING_RAW_DIR", "/data/raw"))
+SENTINEL_CANDIDATE_DIR = Path(os.getenv("SENTINEL_CANDIDATE_DIR", "/candidate-artifacts"))
+CELERY_TASK_ROUTES = {"mlops.tasks.run_training_job": {"queue": "training"}}
+if SENTINEL_SCHEDULED_TRAINING and SENTINEL_TRAINING_ENABLED:
+    CELERY_BEAT_SCHEDULE["weekly-development-experiment"] = {
+        "task": "mlops.tasks.schedule_training",
+        "schedule": crontab(hour=3, minute=0, day_of_week="sunday"),
+    }

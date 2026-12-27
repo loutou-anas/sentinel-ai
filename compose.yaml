@@ -9,6 +9,8 @@ x-backend: &backend
     REDIS_URL: redis://redis:6379/0
     SENTINEL_ARTIFACT_DIR: /artifacts
     SENTINEL_UPLOAD_DIR: /uploads
+    SENTINEL_TRAINING_RAW_DIR: /data/raw
+    SENTINEL_CANDIDATE_DIR: /candidate-artifacts
     SENTINEL_MODEL_RUN_ID: ${SENTINEL_MODEL_RUN_ID:-20261227T162732Z-492a053a}
     OMP_NUM_THREADS: "2"
     OPENBLAS_NUM_THREADS: "1"
@@ -59,7 +61,35 @@ services:
       start_period: 15s
   worker:
     <<: *backend
-    command: ["celery", "-A", "config", "worker", "--loglevel=INFO", "--concurrency=2"]
+    command: ["celery", "-A", "config", "worker", "--loglevel=INFO", "--concurrency=2", "-Q", "celery"]
+    depends_on:
+      backend:
+        condition: service_healthy
+  trainer:
+    <<: *backend
+    command: ["celery", "-A", "config", "worker", "--loglevel=INFO", "--concurrency=1", "--prefetch-multiplier=1", "-Q", "training", "-n", "trainer@%h"]
+    environment:
+      DB_HOST: mysql
+      DB_PORT: "3306"
+      REDIS_URL: redis://redis:6379/0
+      SENTINEL_ARTIFACT_DIR: /artifacts
+      SENTINEL_CANDIDATE_DIR: /candidate-artifacts
+      SENTINEL_TRAINING_RAW_DIR: /data/raw
+      PYTHONPATH: /pipeline
+      OMP_NUM_THREADS: "2"
+      OPENBLAS_NUM_THREADS: "1"
+      MKL_NUM_THREADS: "1"
+    volumes:
+      - ./artifacts:/artifacts:ro
+      - ./artifacts/retraining:/candidate-artifacts
+      - ./data/raw:/data/raw:ro
+      - ./ml/sentinel_ml:/pipeline/sentinel_ml:ro
+    cpus: 3.0
+    mem_limit: 4g
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
     depends_on:
       backend:
         condition: service_healthy
