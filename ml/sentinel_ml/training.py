@@ -35,11 +35,11 @@ def package_versions():
             continue
     return {"python": platform.python_version(), **packages}
 
-def metrics(y_true, scores):
-    predicted = np.asarray(scores) >= THRESHOLD
+def metrics(y_true, scores, threshold=THRESHOLD):
+    predicted = np.asarray(scores) >= threshold
     tn, fp, fn, tp = (int(v) for v in confusion_matrix(y_true, predicted, labels=[0, 1]).ravel())
     return {
-        "threshold": THRESHOLD,
+        "threshold": float(threshold),
         "accuracy": float(accuracy_score(y_true, predicted)),
         "precision_attack": float(precision_score(y_true, predicted, zero_division=0)),
         "recall_attack": float(recall_score(y_true, predicted, zero_division=0)),
