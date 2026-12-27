@@ -3,6 +3,8 @@ from celery import shared_task
 from django.core.files.base import ContentFile
 from django.utils import timezone
 
+from events.publish import notify_batch
+
 from .artifacts import ArtifactUnavailable, load_pipeline, resolve_artifact
 from .models import BatchUpload
 from .scoring import InputError, score_csv
@@ -17,6 +19,7 @@ def score_batch(batch_id):
     if not claimed:
         return
     batch = BatchUpload.objects.get(pk=batch_id)
+    notify_batch(batch.owner_id)
     try:
         metadata = resolve_artifact(batch.model_run_id,batch.model_sha256)
         model = load_pipeline(metadata)
@@ -29,10 +32,13 @@ def score_batch(batch_id):
         batch.status = BatchUpload.Status.COMPLETED
         batch.finished_at = timezone.now()
         batch.save(update_fields=[*counts.keys(),"preview","result_file","status","finished_at"])
+        notify_batch(batch.owner_id)
     except (InputError,ArtifactUnavailable) as exc:
         BatchUpload.objects.filter(pk=batch_id,status=BatchUpload.Status.RUNNING).update(
             status=BatchUpload.Status.FAILED,error=str(exc)[:240],finished_at=timezone.now())
+        notify_batch(batch.owner_id)
     except Exception:
         logger.exception("Experimental batch scoring failed for %s",batch_id)
         BatchUpload.objects.filter(pk=batch_id,status=BatchUpload.Status.RUNNING).update(
             status=BatchUpload.Status.FAILED,error="Batch scoring failed; contact the administrator.",finished_at=timezone.now())
+        notify_batch(batch.owner_id)

@@ -11,6 +11,7 @@ ALLOWED_HOSTS = [
 ]
 ROOT_URLCONF = "config.urls"
 WSGI_APPLICATION = "config.wsgi.application"
+ASGI_APPLICATION = "config.asgi.application"
 INSTALLED_APPS = [
     "django.contrib.auth",
     "django.contrib.contenttypes",
@@ -82,3 +83,6 @@ SENTINEL_MODEL_RUN_ID = os.getenv("SENTINEL_MODEL_RUN_ID", "20261227T162732Z-492
 MEDIA_ROOT = Path(os.getenv("SENTINEL_UPLOAD_DIR", "/uploads"))
 FILE_UPLOAD_MAX_MEMORY_SIZE = 512 * 1024
 DATA_UPLOAD_MAX_NUMBER_FILES = 1
+
+# Phase 3: event notifications; REST remains authoritative.
+SENTINEL_REALTIME_ENABLED = os.getenv("SENTINEL_REALTIME_ENABLED", "1") == "1"

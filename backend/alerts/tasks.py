@@ -1,6 +1,7 @@
 import random
 from celery import shared_task
 from .models import Alert
+from events.publish import notify_alerts
 
 # Reserved documentation addresses only; no packets are transmitted.
 SCENARIOS = (
@@ -22,4 +23,5 @@ def generate_synthetic_alert():
         source="SYNTHETIC",
         summary=summary,
     )
+    notify_alerts()
     return {"id": alert.pk, "source": alert.source}

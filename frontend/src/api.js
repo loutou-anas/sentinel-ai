@@ -82,3 +82,33 @@ export async function api(path, options = {}) {
     return send(path, options, nextToken);
   }
 }
+
+// SSE uses a fetch response body because native EventSource cannot attach
+// our in-memory Authorization header. Never place JWTs into the URL.
+export async function openEventStream(signal) {
+  const current = generation;
+  const fetchStream = (token) => fetch("/api/events/", {
+    headers: { Accept: "text/event-stream, application/json", Authorization: "Bearer " + token },
+    cache: "no-store",
+    signal,
+  });
+  if (!accessToken) throw new ApiError("Session expired.", 401);
+  const token = accessToken;
+  let response = await fetchStream(token);
+  if (response.status === 401 && current === generation && !signal.aborted) {
+    await response.body?.cancel();
+    const next = token !== accessToken && accessToken ? accessToken : await renewAccess();
+    if (current !== generation || signal.aborted) throw new ApiError("Session changed.", 401);
+    response = await fetchStream(next);
+  }
+  if (current !== generation || signal.aborted) {
+    await response.body?.cancel();
+    throw new ApiError("Session changed.", 401);
+  }
+  if (!response.ok || !response.body ||
+      !response.headers.get("content-type")?.startsWith("text/event-stream")) {
+    await response.body?.cancel();
+    throw new ApiError("Realtime stream unavailable.", response.status);
+  }
+  return response;
+}

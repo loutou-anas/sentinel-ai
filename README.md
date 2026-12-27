@@ -86,3 +86,9 @@ See [PHASE_2B.md](PHASE_2B.md) for the frozen model's independent evaluation,
 authenticated CSV batch scoring, result download, verification and rollback.
 The candidate failed independent research targets and must not be deployed as
 an operational intrusion detector. The existing security alert feed is synthetic.
+
+## Phase 3 — Realtime dashboard updates
+
+See [PHASE_3.md](PHASE_3.md) for authenticated SSE, Redis Pub/Sub,
+Celery event notifications, reconnect/fallback behavior and tests.
+Existing REST data and permissions remain authoritative.

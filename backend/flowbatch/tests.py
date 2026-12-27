@@ -89,9 +89,10 @@ class BatchTests(TestCase):
         response=self.client.post("/api/data/uploads/",{"file":SimpleUploadedFile("capture.pcap",b"invalid")},format="multipart")
         self.assertEqual(response.status_code,400)
 
+    @patch("flowbatch.tasks.notify_batch")
     @patch("flowbatch.tasks.load_pipeline",return_value=FakeModel())
     @patch("flowbatch.tasks.resolve_artifact")
-    def test_scoring_and_result_download(self,resolve,load):
+    def test_scoring_and_result_download(self,resolve,load,notify):
         resolve.return_value=metadata()
         batch=self.create_batch()
         score_batch(str(batch.pk))
@@ -101,10 +102,12 @@ class BatchTests(TestCase):
         self.assertEqual(batch.predicted_benign,1)
         score_batch(str(batch.pk))
         load.assert_called_once()
+        self.assertEqual(notify.call_count,2)
+        self.assertTrue(all(call.args == (self.owner.pk,) for call in notify.call_args_list))
         self.client.force_authenticate(self.owner)
         response=self.client.get(f"/api/data/uploads/{batch.pk}/result/",HTTP_ACCEPT="text/csv, application/json")
         self.assertEqual(response.status_code,200)
-        self.assertIn(b"ATTACK_CANDIDATE",b"".join(response.streaming_content))
+        self.assertIn(b"ATTACK_CANDIDATE",response.content)
         response.close()
         self.client.force_authenticate(self.other)
         self.assertEqual(self.client.get(f"/api/data/uploads/{batch.pk}/result/").status_code,404)

@@ -1,4 +1,5 @@
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
+import { useLiveEvents } from "./useLiveEvents";
 import { api } from "./api";
 
 const button = "rounded-lg border border-slate-700 px-3 py-2 text-sm hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed";
@@ -40,6 +41,9 @@ export default function MLWorkspace({ user, onLogout, onBack }) {
   const [notice,setNotice] = useState("");
   const [refresh,setRefresh] = useState(0);
   const [pendingId,setPendingId] = useState(null);
+  const [liveRevision,setLiveRevision] = useState(0);
+  const onLiveChange = useCallback(() => setLiveRevision(v => v + 1), []);
+  const live = useLiveEvents("batches", onLiveChange, onLogout);
 
   useEffect(() => {
     let active = true;
@@ -66,12 +70,12 @@ export default function MLWorkspace({ user, onLogout, onBack }) {
         if(err.status===401)onLogout();
         else setPollError(err.message || "Could not retrieve batch jobs.");
       } finally{
-        if(active)timer=setTimeout(poll,5000);
+        if(active)timer=setTimeout(poll,live ? 60000 : 5000);
       }
     }
     poll();
     return ()=>{active=false;clearTimeout(timer);};
-  },[refresh,onLogout]);
+  },[refresh,liveRevision,onLogout,live]);
 
   const detail=batches.find(batch=>batch.id===selected);
   async function submit(event){
@@ -128,7 +132,7 @@ export default function MLWorkspace({ user, onLogout, onBack }) {
     </header>
     <section className="mx-auto max-w-7xl px-5 py-9 sm:px-8">
       <div className="flex items-center justify-between gap-4"><h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">ML analysis</h1>
-        <button className={button} onClick={()=>setRefresh(v=>v+1)}>Refresh</button></div>
+        <div className="flex flex-wrap items-center gap-2"><span role="status" className={"inline-flex items-center gap-2 rounded-lg border border-slate-700 px-3 py-2 text-sm " + (live ? "text-emerald-300" : "text-amber-300")}><span className={"h-2 w-2 rounded-full " + (live ? "bg-emerald-400" : "bg-amber-400")}/>{live ? "Live" : "Polling fallback"}</span><button className={button} onClick={()=>setRefresh(v=>v+1)}>Refresh</button></div></div>
       <div role="note" className="mt-5 rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-sm text-amber-200">
         Experimental batch analysis only. The candidate did not meet unseen-traffic research targets and is not approved for deployment. Predictions are not verified incidents and do not create alerts or block traffic.
       </div>
@@ -159,7 +163,7 @@ export default function MLWorkspace({ user, onLogout, onBack }) {
         {notice&&<p role="status" className="mt-3 text-sm text-slate-300">{notice}</p>}
       </section>
       <section className="mt-6 overflow-hidden rounded-xl border border-slate-800 bg-slate-900">
-        <div className="border-b border-slate-800 p-5"><h2 className="font-semibold">Batch jobs</h2><p className="mt-1 text-xs text-slate-400">Refreshes every 5 seconds · {user.role==="ADMIN"?"All operator jobs":"Your jobs"}</p></div>
+        <div className="border-b border-slate-800 p-5"><h2 className="font-semibold">Batch jobs</h2><p className="mt-1 text-xs text-slate-400">{live ? "Live updates · 60s safety refresh" : "5s polling fallback"} · {user.role==="ADMIN"?"All operator jobs":"Your jobs"}</p></div>
         {pollError&&<p role="alert" className="px-5 py-3 text-sm text-rose-300">{pollError}</p>}
         <div className="overflow-x-auto"><table className="w-full min-w-[750px] text-left text-sm">
           <thead className="bg-slate-950/50 text-xs text-slate-400"><tr>{["File","Status","Flows","Attack candidates","Abstained","Actions"].map(h=><th key={h} className="px-4 py-3 font-medium">{h}</th>)}</tr></thead>

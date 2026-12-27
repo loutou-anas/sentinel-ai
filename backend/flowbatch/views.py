@@ -1,6 +1,6 @@
 import logging
 from django.db import transaction
-from django.http import FileResponse
+from django.http import HttpResponse
 from django.utils import timezone
 from rest_framework import generics,status
 from rest_framework.exceptions import ValidationError
@@ -10,6 +10,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from accounts.permissions import IsOperator,role_for_user,ADMIN
+from events.publish import notify_batch
 from .artifacts import ArtifactUnavailable, public_metadata, resolve_artifact
 from .models import BatchUpload
 from .scoring import MAX_BYTES
@@ -72,11 +73,13 @@ class BatchListView(generics.ListCreateAPIView):
         except Exception:
             batch.file.delete(save=False)
             raise
+        notify_batch(batch.owner_id)
         try:
             score_batch.delay(str(batch.pk))
         except Exception:
             BatchUpload.objects.filter(pk=batch.pk,status=BatchUpload.Status.QUEUED).update(
                 status=BatchUpload.Status.FAILED,error="Could not queue the scoring job.",finished_at=timezone.now())
+            notify_batch(batch.owner_id)
             return Response({"detail":"Could not queue scoring. Check Celery; failed batch retained."},status=503)
         batch.refresh_from_db()
         return Response(self.get_serializer(batch).data,status=status.HTTP_202_ACCEPTED)
@@ -94,7 +97,9 @@ class BatchDetailView(generics.RetrieveDestroyAPIView):
             if batch.status not in (BatchUpload.Status.COMPLETED,BatchUpload.Status.FAILED):
                 return Response({"detail":"Only finished batches may be deleted."},status=409)
             files = [(field.storage,field.name) for field in (batch.file,batch.result_file) if field]
+            owner_id = batch.owner_id
             batch.delete()
+            notify_batch(owner_id)
             transaction.on_commit(lambda: delete_files(files))
         return Response(status=204)
 
@@ -107,6 +112,16 @@ class BatchResultView(generics.GenericAPIView):
         if batch.status != BatchUpload.Status.COMPLETED or not batch.result_file:
             return Response({"detail":"Scoring results are not available."},status=409)
         try:
-            return FileResponse(batch.result_file.open("rb"),as_attachment=True,filename=f"sentinel-{batch.pk}.csv",content_type="text/csv")
+            # Results contain at most 10,000 short rows. Use a bounded
+            # synchronous read before returning to ASGI, rather than
+            # passing a synchronous file iterator into an async response.
+            with batch.result_file.open("rb") as handle:
+                content = handle.read(2 * 1024 * 1024 + 1)
+            if len(content) > 2 * 1024 * 1024:
+                return Response({"detail":"Result file exceeds the expected limit."},status=409)
+            response = HttpResponse(content,content_type="text/csv; charset=utf-8")
+            response["Content-Disposition"] = f'attachment; filename="sentinel-{batch.pk}.csv"'
+            response["Cache-Control"] = "private, no-store"
+            return response
         except FileNotFoundError:
             return Response({"detail":"Result file is unavailable."},status=404)

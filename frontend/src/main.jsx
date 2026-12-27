@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import { api, clearSession, signIn } from "./api";
 import "./styles.css";
 import MLWorkspace from "./MLWorkspace";
+import { useLiveEvents } from "./useLiveEvents";
 
 const severities = ["LOW", "MEDIUM", "HIGH", "CRITICAL"];
 const states = ["NEW", "ACKNOWLEDGED", "RESOLVED"];
@@ -90,6 +91,8 @@ function Dashboard({ user, onLogout, onOpenML }) {
   const [pending, setPending] = useState(null);
   const [generating, setGenerating] = useState(false);
   const [updated, setUpdated] = useState(null);
+  const onLiveChange = React.useCallback(() => setRefreshKey(v => v + 1), []);
+  const live = useLiveEvents("alerts", onLiveChange, onLogout);
 
   useEffect(() => {
     let active = true;
@@ -114,12 +117,12 @@ function Dashboard({ user, onLogout, onOpenML }) {
         if (err.status === 404 && page > 1) { setPage(1); return; }
         setError("Could not refresh alerts. Check that the backend is running.");
       } finally {
-        if (active) timer = setTimeout(load, 10000);
+        if (active) timer = setTimeout(load, live ? 60000 : 10000);
       }
     }
     load();
     return () => { active = false; clearTimeout(timer); };
-  }, [page, filters, refreshKey, onLogout]);
+  }, [page, filters, refreshKey, onLogout, live]);
 
   function updateFilter(key, value) {
     setPage(1);
@@ -148,7 +151,7 @@ function Dashboard({ user, onLogout, onOpenML }) {
     setNotice("");
     try {
       await api("/alerts/generate/", { method: "POST" });
-      setNotice("Demo alert queued. The list refreshes every 10 seconds.");
+      setNotice("Demo alert queued. The dashboard updates when the worker saves it.");
       setRefreshKey(v => v + 1);
     } catch (err) {
       if (err.status === 401) onLogout();
@@ -184,6 +187,7 @@ function Dashboard({ user, onLogout, onOpenML }) {
             <h1 className="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl">Security operations</h1>
           </div>
           <div className="flex flex-wrap gap-2">
+            <span role="status" className={"inline-flex items-center gap-2 rounded-lg border border-slate-700 px-3 py-2 text-sm " + (live ? "text-emerald-300" : "text-amber-300")}><span className={"h-2 w-2 rounded-full " + (live ? "bg-emerald-400" : "bg-amber-400")}/>{live ? "Live" : "Polling fallback"}</span>
             <button onClick={() => setRefreshKey(v => v + 1)} className="rounded-lg border border-slate-700 px-4 py-2 text-sm hover:bg-slate-800">Refresh</button>
             {user.role === "ADMIN" && <button onClick={generate} disabled={generating} className="rounded-lg bg-emerald-400 px-4 py-2 text-sm font-semibold text-slate-950 hover:bg-emerald-300 disabled:opacity-50">Generate demo alert</button>}
           </div>
@@ -199,7 +203,7 @@ function Dashboard({ user, onLogout, onOpenML }) {
         </div>
         <section className="mt-8 overflow-hidden rounded-xl border border-slate-800 bg-slate-900">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 px-5 py-4">
-            <div><h2 className="font-semibold">Alert queue</h2><p className="mt-1 text-xs text-slate-400">{data?.count ?? 0} matching alerts · refreshes every 10 seconds</p></div>
+            <div><h2 className="font-semibold">Alert queue</h2><p className="mt-1 text-xs text-slate-400">{data?.count ?? 0} matching alerts · {live ? "Live updates · 60s safety refresh" : "Connecting · 10s polling fallback"}</p></div>
             <div className="flex flex-wrap gap-2">
               <input aria-label="Search alerts" className={fieldClass} placeholder="Search IP or attack" value={filters.search} maxLength={100} onChange={e => updateFilter("search", e.target.value)}/>
               <select aria-label="Filter severity" className={fieldClass} value={filters.severity} onChange={e => updateFilter("severity", e.target.value)}>

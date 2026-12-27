@@ -7,6 +7,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from accounts.permissions import IsAdministrator, IsOperator
+from events.publish import notify_alerts
 from .models import Alert
 from .serializers import AlertSerializer, StatusSerializer
 from .tasks import generate_synthetic_alert
@@ -54,6 +55,10 @@ class AlertDetailView(generics.RetrieveUpdateAPIView):
     @transaction.atomic
     def patch(self, request, *args, **kwargs):
         return super().patch(request, *args, **kwargs)
+
+    def perform_update(self, serializer):
+        serializer.save()
+        notify_alerts()
 
     def get_serializer_class(self):
         return StatusSerializer if self.request.method == "PATCH" else AlertSerializer
