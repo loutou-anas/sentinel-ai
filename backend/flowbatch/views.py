@@ -96,6 +96,8 @@ class BatchDetailView(generics.RetrieveDestroyAPIView):
             batch = BatchUpload.objects.select_for_update().get(pk=batch.pk)
             if batch.status not in (BatchUpload.Status.COMPLETED,BatchUpload.Status.FAILED):
                 return Response({"detail":"Only finished batches may be deleted."},status=409)
+            if batch.replays.exists():
+                return Response({"detail":"Delete the associated replay sessions before deleting this batch."},status=409)
             files = [(field.storage,field.name) for field in (batch.file,batch.result_file) if field]
             owner_id = batch.owner_id
             batch.delete()

@@ -9,4 +9,5 @@ urlpatterns = [
     path("api/alerts/", include("alerts.urls")),
     path("api/", include("flowbatch.urls")),
     path("api/", include("mlops.urls")),
+    path("api/", include("replay.urls")),
 ]

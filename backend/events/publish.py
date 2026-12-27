@@ -7,7 +7,7 @@ from redis.retry import Retry
 from django.conf import settings
 from django.db import transaction
 
-from .protocol import ALERT_CHANNEL, ADMIN_BATCH_CHANNEL, MLOPS_CHANNEL, owner_channel
+from .protocol import ALERT_CHANNEL, ADMIN_BATCH_CHANNEL, MLOPS_CHANNEL, REPLAY_CHANNEL, owner_channel
 
 logger = logging.getLogger(__name__)
 
@@ -38,3 +38,6 @@ def notify_batch(user_id):
 
 def notify_mlops():
     _after_commit((MLOPS_CHANNEL,))
+
+def notify_replay():
+    _after_commit((REPLAY_CHANNEL,))

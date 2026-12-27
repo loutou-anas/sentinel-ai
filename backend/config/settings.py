@@ -22,6 +22,7 @@ INSTALLED_APPS = [
     "alerts",
     "flowbatch",
     "mlops",
+    "replay",
 ]
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
@@ -99,4 +100,12 @@ if SENTINEL_SCHEDULED_TRAINING and SENTINEL_TRAINING_ENABLED:
     CELERY_BEAT_SCHEDULE["weekly-development-experiment"] = {
         "task": "mlops.tasks.schedule_training",
         "schedule": crontab(hour=3, minute=0, day_of_week="sunday"),
+    }
+
+# Phase 5: bounded, offline recorded-flow replay, no packet capture.
+SENTINEL_REPLAY_ENABLED = os.getenv("SENTINEL_REPLAY_ENABLED", "1") == "1"
+if SENTINEL_REPLAY_ENABLED:
+    CELERY_BEAT_SCHEDULE["recorded-flow-replay"] = {
+        "task": "replay.tasks.replay_tick", "schedule": 5.0,
+        "options": {"queue": "celery", "expires": 4},
     }

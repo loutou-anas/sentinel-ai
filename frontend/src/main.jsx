@@ -4,6 +4,7 @@ import { api, clearSession, signIn } from "./api";
 import "./styles.css";
 import MLWorkspace from "./MLWorkspace";
 import MLOpsWorkspace from "./MLOpsWorkspace";
+import ReplayWorkspace from "./ReplayWorkspace";
 import { useLiveEvents } from "./useLiveEvents";
 
 const severities = ["LOW", "MEDIUM", "HIGH", "CRITICAL"];
@@ -80,7 +81,7 @@ function Metric({ label, value, color = "text-slate-100" }) {
   </article>;
 }
 
-function Dashboard({ user, onLogout, onOpenML, onOpenOps }) {
+function Dashboard({ user, onLogout, onOpenML, onOpenOps, onOpenReplay }) {
   const [filters, setFilters] = useState({ severity: "", status: "", search: "" });
   const [page, setPage] = useState(1);
   const [data, setData] = useState(null);
@@ -168,7 +169,8 @@ function Dashboard({ user, onLogout, onOpenML, onOpenOps }) {
       <header className="border-b border-slate-800 bg-slate-900/60">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-5 py-4 sm:px-8">
           <Brand/>
-          <div className="flex items-center gap-4">
+          <div className="flex flex-wrap items-center gap-3">
+            {user.role === "ADMIN" && <button onClick={onOpenReplay} className="rounded-lg border border-slate-700 px-3 py-2 text-sm hover:bg-slate-800">Traffic replay</button>}
             {user.role === "ADMIN" && <button onClick={onOpenOps} className="rounded-lg border border-slate-700 px-3 py-2 text-sm hover:bg-slate-800">Model operations</button>}
             <button onClick={onOpenML} className="rounded-lg border border-emerald-500/40 px-3 py-2 text-sm text-emerald-300 hover:bg-emerald-400/10">ML analysis</button>
             <div className="text-right">
@@ -264,9 +266,10 @@ function App() {
   const [view, setView] = useState("alerts");
   const logout = React.useCallback(() => { clearSession(); setUser(null); setView("alerts"); }, []);
   if (!user) return <Login onLogin={setUser}/>;
+  if (view === "replay" && user.role === "ADMIN") return <ReplayWorkspace user={user} onLogout={logout} onBack={()=>setView("alerts")} onML={()=>setView("ml")}/>;
   if (view === "ops" && user.role === "ADMIN") return <MLOpsWorkspace user={user} onLogout={logout} onBack={() => setView("alerts")} onML={() => setView("ml")}/>;
   if (view === "ml") return <MLWorkspace user={user} onLogout={logout} onBack={() => setView("alerts")} onOpenOps={() => setView("ops")}/>;
-  return <Dashboard user={user} onLogout={logout} onOpenML={() => setView("ml")} onOpenOps={() => setView("ops")}/>;
+  return <Dashboard user={user} onLogout={logout} onOpenML={() => setView("ml")} onOpenOps={() => setView("ops")} onOpenReplay={() => setView("replay")}/>;
 }
 
 createRoot(document.getElementById("root")).render(<App />);

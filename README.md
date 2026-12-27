@@ -98,3 +98,10 @@ Existing REST data and permissions remain authoritative.
 See [PHASE_4.md](PHASE_4.md) for the admin registry, report export, batch
 monitoring, isolated CPU retraining and optional weekly schedule. New
 development candidates are not eligible for automatic promotion.
+
+## Phase 5 — Recorded traffic replay
+
+See [PHASE_5.md](PHASE_5.md) for bounded microbatch inference on retained,
+authorized recorded CSV flows, admin-only control, SSE updates, aggregate
+reproducibility and stop/recovery checks. Not live packet capture or an
+operational detector; the frozen model remains NOT APPROVED.

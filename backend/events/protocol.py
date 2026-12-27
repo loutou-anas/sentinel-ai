@@ -6,13 +6,14 @@ import time
 ALERT_CHANNEL = "sentinel:events:v1:alerts"
 ADMIN_BATCH_CHANNEL = "sentinel:events:v1:batches:admins"
 MLOPS_CHANNEL = "sentinel:events:v1:mlops:admins"
+REPLAY_CHANNEL = "sentinel:events:v1:replay:admins"
 
 def owner_channel(user_id):
     return f"sentinel:events:v1:batches:owner:{int(user_id)}"
 
 def channels_for(role, user_id):
     if role == "ADMIN":
-        return {ALERT_CHANNEL: "alerts", ADMIN_BATCH_CHANNEL: "batches", MLOPS_CHANNEL: "mlops"}
+        return {ALERT_CHANNEL: "alerts", ADMIN_BATCH_CHANNEL: "batches", MLOPS_CHANNEL: "mlops", REPLAY_CHANNEL: "replay"}
     if role == "ANALYST":
         return {ALERT_CHANNEL: "alerts", owner_channel(user_id): "batches"}
     raise ValueError("Operator role required")

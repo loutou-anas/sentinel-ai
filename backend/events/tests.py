@@ -8,7 +8,7 @@ from rest_framework.test import APIClient
 from rest_framework_simplejwt.tokens import AccessToken
 
 from alerts.tasks import generate_synthetic_alert
-from .protocol import ALERT_CHANNEL, ADMIN_BATCH_CHANNEL, MLOPS_CHANNEL, owner_channel
+from .protocol import ALERT_CHANNEL, ADMIN_BATCH_CHANNEL, MLOPS_CHANNEL, REPLAY_CHANNEL, owner_channel
 from .publish import notify_alerts, notify_batch
 
 @override_settings(SENTINEL_REALTIME_ENABLED=True)
@@ -48,7 +48,7 @@ class EventTests(TestCase):
         self.assertIn("text/event-stream", response["Content-Type"])
         self.assertIn("no-store", response["Cache-Control"])
         self.assertEqual(event_body.call_args.args[0],
-                         {ALERT_CHANNEL:"alerts", ADMIN_BATCH_CHANNEL:"batches", MLOPS_CHANNEL:"mlops"})
+                         {ALERT_CHANNEL:"alerts", ADMIN_BATCH_CHANNEL:"batches", MLOPS_CHANNEL:"mlops", REPLAY_CHANNEL:"replay"})
         response.close()
 
     @patch("events.views.event_body")

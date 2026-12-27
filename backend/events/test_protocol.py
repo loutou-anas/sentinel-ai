@@ -1,7 +1,7 @@
 import time
 import unittest
 
-from .protocol import ALERT_CHANNEL, ADMIN_BATCH_CHANNEL, channels_for, owner_channel, stream_frames
+from .protocol import ALERT_CHANNEL, ADMIN_BATCH_CHANNEL, REPLAY_CHANNEL, channels_for, owner_channel, stream_frames
 
 class FakePubSub:
     def __init__(self, messages=()):
@@ -32,6 +32,7 @@ class ProtocolTests(unittest.IsolatedAsyncioTestCase):
     async def test_analyst_only_receives_own_batch_channel(self):
         pubsub = FakePubSub([
             {"type":"message","channel":ADMIN_BATCH_CHANNEL,"data":"changed"},
+            {"type":"message","channel":REPLAY_CHANNEL,"data":"changed"},
             {"type":"message","channel":owner_channel(2),"data":"changed"},
             {"type":"message","channel":owner_channel(1),"data":"arbitrary untrusted content"},
             {"type":"message","channel":owner_channel(1),"data":"changed"},
