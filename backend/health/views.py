@@ -29,7 +29,7 @@ def health_view(request):
         {
             "status": "healthy" if ready else "degraded",
             "checks": {"api": True, **checks},
-            "phase": 0,
+            "phase": 1,
         },
         status=200 if ready else 503,
     )

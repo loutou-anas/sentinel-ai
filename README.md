@@ -68,3 +68,7 @@ For a deliberate destructive reset only (deletes all local MySQL data):
 ```powershell
 docker compose down -v
 ```
+
+## Phase 1 upgrade
+
+See [PHASE_1.md](PHASE_1.md) for authentication, synthetic alerts, migration, and verification.
