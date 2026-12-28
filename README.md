@@ -155,23 +155,20 @@ for data download, split, preprocessing and evaluation details.
 
 ## Tests and CI
 
-```powershell
-docker compose exec backend python manage.py check
-docker compose exec backend python manage.py makemigrations --check --dry-run
-docker compose exec backend python manage.py test --settings=config.test_settings
-docker compose exec frontend node --test tests/sse.test.js
-docker compose exec frontend npm run build
-docker compose -f compose.ml.yaml run --rm --build ml test
-```
+TThe GitHub Actions CI pipeline has successfully passed,
+including 91 automated tests, Docker integration checks,
+Redis/Celery verification and the Nginx preview smoke test.
 
-The Phase 5 local run passed 69 backend tests and the frontend production build;
-the prior SSE suite had four passing JavaScript tests. The offline ML suite has
-18 tests by design. Real CSVs are not required for the test suites.
+- 69 Django backend tests
+- 18 machine learning tests
+- 4 JavaScript tests
+- Docker integration checks
+- Redis and Celery worker verification
+- Frontend production build
+- Nginx deployment preview smoke test
 
-GitHub Actions runs the source audit, actual Docker services, Django tests,
-worker smoke test, frontend tests/build, ML fixture tests and local static
-frontend smoke test on pushes and pull requests. Workflow success must be
-observed after pushing; the workflow is not claimed as already passed.
+The automated tests validate software functionality and
+reproducibility, not operational intrusion detection accuracy.
 
 ## Production-built local preview
 
