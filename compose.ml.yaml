@@ -9,7 +9,7 @@ services:
       OPENBLAS_NUM_THREADS: "1"
       MKL_NUM_THREADS: "1"
     init: true
-    cpus: 3.0
+    cpus: 2.0
     mem_limit: 4g
     security_opt:
       - no-new-privileges:true
