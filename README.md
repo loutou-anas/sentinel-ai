@@ -1,4 +1,6 @@
 # Sentinel AI
+[![Sentinel AI CI](https://github.com/loutou-anas/sentinel-ai/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/loutou-anas/sentinel-ai/actions/workflows/ci.yml)
+
 **Experimental network-flow classification, streaming inference and MLOps dashboard**
 
 Sentinel AI is an end-to-end AI engineering portfolio project for network
@@ -10,6 +12,35 @@ and streams processing progress to a React dashboard.
 > model failed its unseen-traffic performance targets. All predictions are
 > candidates, not verified incidents. The security alert queue is synthetic;
 > traffic replay does not capture, generate or block real packets.
+
+## Application preview
+
+### Security operations
+
+Real-time synthetic alert monitoring with role-based access,
+severity filtering and incident acknowledgement.
+
+![Security dashboard](docs/screenshots/dashboard.png)
+
+### Machine learning analysis
+
+Experimental Random Forest inference with model evaluation,
+CSV processing and transparent deployment limitations.
+
+![Machine learning analysis](docs/screenshots/ml-analysis.png)
+
+### Model operations
+
+Model versioning, inference monitoring and controlled retraining.
+
+![Model operations](docs/screenshots/mlops.png)
+
+### Streaming traffic replay
+
+Recorded network-flow inference in micro-batches, with
+1,000 processed flows and matching aggregate batch results.
+
+![Traffic replay](docs/screenshots/traffic-replay.png)
 
 ## What it demonstrates
 
